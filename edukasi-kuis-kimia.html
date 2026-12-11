@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roda Putar – Siapa Yang Mau Berikutnya?</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FFF6E7;
+      --navy-main: #1A243B;
+      --navy-light: #2D3D60;
+      --orange-btn: #EE6A2C;
+      --orange-btn-hover: #D95619;
+      --green-btn: #1B8E57;
+      --green-btn-hover: #157345;
+      --yellow-tag: #F4BA39;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--navy-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    /* Tenda Pasar Garis-Garis Atas */
+    .market-awning {
+      height: 38px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        90deg,
+        #D9383A 0px,
+        #D9383A 36px,
+        #F3C343 36px,
+        #F3C343 72px
+      );
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.15);
+      position: relative;
+      z-index: 40;
+    }
+
+    .market-awning::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 0;
+      right: 0;
+      height: 10px;
+      background: radial-gradient(circle at 18px 0, transparent 14px, rgba(0,0,0,0.06) 15px, transparent 16px);
+      background-size: 36px 10px;
+    }
+
+    /* Custom Button Borders and Deep Shadows */
+    .btn-3d {
+      transition: all 0.12s ease;
+      position: relative;
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.2) !important;
+    }
+
+    .btn-navy-outline {
+      border: 2px solid var(--navy-main);
+      background: white;
+      color: var(--navy-main);
+      box-shadow: 0 3px 0 var(--navy-main);
+    }
+    .btn-navy-outline:hover {
+      background: #F8FAFC;
+    }
+
+    .btn-orange-solid {
+      background: var(--orange-btn);
+      border: 3px solid #C44C12;
+      color: white;
+      box-shadow: 0 5px 0 #9E3708;
+    }
+    .btn-orange-solid:hover {
+      background: var(--orange-btn-hover);
+    }
+
+    .btn-green-solid {
+      background: var(--green-btn);
+      border: 3px solid #12633C;
+      color: white;
+      box-shadow: 0 5px 0 #0D492C;
+    }
+    .btn-green-solid:hover {
+      background: var(--green-btn-hover);
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background-color: rgba(30, 41, 59, 0.65);
+      backdrop-filter: blur(3px);
+    }
+
+    /* Canvas pointer */
+    .wheel-pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-top: 38px solid var(--navy-main);
+      z-index: 25;
+      filter: drop-shadow(0 3px 2px rgba(0,0,0,0.3));
+    }
+
+    /* Scrollbar style */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Toggle switch */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #10B981;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #10B981;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative selection:bg-orange-200">
+
+  <!-- Aset Confetti Canvas -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+  <!-- Top Strip Awning Tenda Pasar -->
+  <header class="w-full">
+    <div class="market-awning"></div>
+    <div class="px-6 py-2 flex justify-between items-center max-w-7xl mx-auto">
+      <div class="flex items-center space-x-2 text-xs md:text-sm font-bold tracking-wider text-slate-500 uppercase">
+        <span id="labelTopSub" class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-300">KUIS KIMIA</span>
+        <span>•</span>
+        <span id="labelTopClass">KELAS 10 - FASE E</span>
+      </div>
+      <div class="flex items-center space-x-3">
+        <button id="btnSoundToggle" class="px-3 py-1 text-xs font-bold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 flex items-center gap-1 shadow-sm">
+          <span id="soundIcon">🔊</span> <span id="soundLabel" class="hidden sm:inline">Suara: ON</span>
+        </button>
+        <button id="btnOpenSettings" class="px-3 py-1 text-xs font-bold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 flex items-center gap-1 shadow-sm">
+          ⚙️ <span class="hidden sm:inline">Pengaturan</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== SCREEN 1: WELCOME SCREEN (PASAR KALANGAN) ==================== -->
+  <section id="screenWelcome" class="flex-1 flex flex-col items-center justify-center px-4 py-6 max-w-6xl mx-auto w-full">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center w-full">
+      
+      <!-- Text Intro -->
+      <div class="lg:col-span-6 flex flex-col items-start space-y-4 text-left">
+        <span class="text-xs md:text-sm font-extrabold tracking-wider text-emerald-700 bg-emerald-100 border border-emerald-300 px-3 py-1 rounded-full uppercase" id="badgeWelcomeTopic">
+          Kuis Kimia • Kelas 10 • Fase E
+        </span>
+        <h1 class="font-display text-5xl md:text-6xl font-bold leading-tight text-[#1A243B]">
+          Struktur Atom & <br>
+          <span class="text-[#EE6A2C]">Tabel Periodik</span>
+        </h1>
+        <p class="text-lg md:text-xl text-slate-700 font-medium max-w-md">
+          Uji pemahaman konsep dasar kimia, konfigurasi elektron, dan ikatan kimia! Putar rodanya dan tunjukkan kehebatan analisismu!
+        </p>
+
+        <div class="pt-4 flex flex-wrap gap-4 items-center">
+          <button id="btnStartGame" class="btn-3d btn-green-solid px-8 py-4 rounded-2xl text-xl font-bold flex items-center space-x-3 shadow-lg">
+            <span>▶ Mulai</span>
+          </button>
+          <button id="btnWelcomeSettings" class="btn-3d btn-navy-outline px-6 py-4 rounded-2xl text-lg font-bold">
+            Pengaturan Soal & Siswa
+          </button>
+        </div>
+      </div>
+
+      <!-- Ilustrasi Pasar Kartun (Sesuai Screenshot 375) -->
+      <div class="lg:col-span-6 flex flex-col items-center justify-center relative p-6">
+        <!-- Papan Nama Pasar / Lab -->
+        <div class="bg-[#182138] text-amber-400 font-display text-lg md:text-xl font-bold px-6 py-2 rounded-xl border-2 border-slate-700 shadow-lg mb-6 flex items-center space-x-2 transform -rotate-1">
+          <span>⚗️</span>
+          <span>Laboratorium Kimia Ceria</span>
+        </div>
+
+        <!-- Meja Lab Kimia Kartun -->
+        <div class="w-full max-w-md bg-transparent relative flex flex-col items-center">
+          <div class="flex justify-around items-end w-full px-6 gap-3 z-10 -mb-2">
+            <!-- Atom Model -->
+            <div class="flex flex-col items-center">
+              <div class="flex space-x-1 mb-1">
+                <span class="text-3xl">⚛️</span>
+              </div>
+              <div class="bg-amber-100 border-2 border-amber-800 text-amber-900 text-xs font-extrabold px-3 py-1.5 rounded-lg shadow text-center">
+                Kulit K<br><span class="text-[10px] text-slate-600 font-semibold">Maks 2 e⁻</span>
+              </div>
+            </div>
+
+            <!-- Tabung Reaksi -->
+            <div class="flex flex-col items-center">
+              <div class="flex space-x-1 mb-1">
+                <span class="text-3xl">🧪</span>
+                <span class="text-2xl transform rotate-12">🧫</span>
+              </div>
+              <div class="bg-amber-100 border-2 border-amber-800 text-amber-900 text-xs font-extrabold px-3 py-1.5 rounded-lg shadow text-center">
+                Ikatan Ion<br><span class="text-[10px] text-slate-600 font-semibold">Serah-Terima e⁻</span>
+              </div>
+            </div>
+
+            <!-- Labu Erlenmeyer -->
+            <div class="flex flex-col items-center">
+              <div class="flex space-x-1 mb-1">
+                <span class="text-3xl">⚗️</span>
+              </div>
+              <div class="bg-amber-100 border-2 border-amber-800 text-amber-900 text-xs font-extrabold px-3 py-1.5 rounded-lg shadow text-center">
+                Golongan VIIIA<br><span class="text-[10px] text-slate-600 font-semibold">Gas Mulia Stabil</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Meja Kayu Lab -->
+          <div class="w-full h-8 bg-[#8D5837] border-4 border-[#5E361D] rounded-lg shadow-md"></div>
+          <div class="flex justify-between w-4/5 px-8">
+            <div class="w-4 h-12 bg-[#5E361D]"></div>
+            <div class="w-4 h-12 bg-[#5E361D]"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer Copyright Pembuat -->
+<footer class="mt-12 text-center text-xs md:text-sm text-slate-600 font-semibold tracking-wide">
+  Dikembangkan oleh: <strong>Zainal Abidin, S.Pd</strong> | Guru SMAN Unggul Pidie Jaya
+</footer>
+</section>
+
+  <!-- ==================== SCREEN 2: GAMEPLAY (RODA PUTAR & INFO) ==================== -->
+  <main id="screenGame" class="hidden flex-1 flex flex-col justify-center px-4 py-4 max-w-7xl mx-auto w-full">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      
+      <!-- AREA KIRI: RODA PUTAR BESAR (Screenshot 378/379) -->
+      <div class="lg:col-span-7 flex flex-col items-center justify-center relative">
+        <div class="relative p-2 flex items-center justify-center">
+          
+          <!-- Penunjuk Panah Atas (Navy) -->
+          <div class="wheel-pointer"></div>
+
+          <!-- Canvas Roda Putar -->
+          <div class="relative rounded-full shadow-2xl p-2 bg-[#1A243B] border-4 border-[#1A243B]">
+            <canvas id="wheelCanvas" width="520" height="520" class="max-w-[85vw] max-h-[58vh] sm:max-w-[480px] sm:max-h-[480px] lg:max-w-[500px] lg:max-h-[500px] rounded-full cursor-pointer transition-transform"></canvas>
+            
+            <!-- Lingkaran Tengah dengan Ikon Keranjang Belanja -->
+            <div id="wheelCenterHub" class="absolute inset-0 m-auto w-16 h-16 md:w-20 md:h-20 bg-white rounded-full border-4 border-[#1A243B] shadow-inner flex items-center justify-center z-20 pointer-events-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 md:w-10 md:h-10 text-[#1A243B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 text-xs md:text-sm font-bold text-slate-500 flex items-center gap-2">
+          <span id="badgeRemainingMode" class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full border border-blue-200">Mode: Eliminasi Siswa</span>
+          <span id="badgeAvailableCount" class="bg-slate-200 text-slate-700 px-3 py-1 rounded-full">25 siswa di roda</span>
+        </div>
+      </div>
+
+      <!-- AREA KANAN: KONTROL DAN STATUS (Screenshot 378/379) -->
+      <div class="lg:col-span-5 flex flex-col items-start space-y-6 w-full">
+        <div>
+          <h2 class="font-display text-4xl md:text-5xl font-extrabold text-[#1A243B] tracking-tight">
+            Siapa yang<br>maju berikutnya?
+          </h2>
+          <p class="text-sm font-semibold text-slate-600 mt-1">Tekan tombol putar di bawah untuk menentukan giliran siswa.</p>
+        </div>
+
+        <!-- Pill Status (Sesuai Referensi) -->
+        <div class="flex flex-wrap gap-3 w-full">
+          <div class="flex-1 min-w-[130px] bg-white border-2 border-[#1A243B] rounded-full py-2.5 px-5 text-center shadow-sm">
+            <span class="text-xs text-slate-500 block font-bold">Sudah main:</span>
+            <span id="statPlayedCount" class="font-display text-lg font-bold text-[#1A243B]">0 / 25</span>
+          </div>
+
+          <div class="flex-1 min-w-[130px] bg-white border-2 border-[#1A243B] rounded-full py-2.5 px-5 text-center shadow-sm">
+            <span class="text-xs text-slate-500 block font-bold">Soal aktif:</span>
+            <span id="statQuestionNumber" class="font-display text-lg font-bold text-[#1A243B]">Soal ke-1 dari 30</span>
+          </div>
+        </div>
+
+        <!-- Tombol Putar Besar Oranye (Screenshot 378) -->
+        <button id="btnSpinWheel" class="btn-3d btn-orange-solid w-full py-5 rounded-2xl flex items-center justify-center space-x-3 text-2xl md:text-3xl font-extrabold tracking-wide">
+          <span class="text-3xl md:text-4xl">🎡</span>
+          <span>Putar</span>
+        </button>
+
+        <!-- Kotak Giliran Terakhir / Informasi Singkat -->
+        <div class="w-full bg-amber-50/70 border-2 border-amber-200 rounded-2xl p-4 flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-full bg-amber-200 text-amber-900 font-bold flex items-center justify-center text-lg">
+              👤
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-500 uppercase">Giliran Terakhir</p>
+              <p id="lblLastStudent" class="text-sm md:text-base font-extrabold text-[#1A243B]">Belum ada giliran</p>
+            </div>
+          </div>
+          <button id="btnQuickSkip" class="text-xs font-bold text-slate-600 hover:text-slate-900 bg-white border border-slate-300 px-3 py-1.5 rounded-lg shadow-sm">
+            Ganti Soal
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Footer Copyright Pembuat -->
+<footer class="mt-12 text-center text-xs md:text-sm text-slate-600 font-semibold tracking-wide">
+  Dikembangkan oleh: <strong>Zainal Abidin, S.Pd</strong> | Guru SMAN Unggul Pidie Jaya
+</footer>
+</section>
+
+  <!-- ==================== SCREEN 3: KUIS INTERAKTIF SISWA ==================== -->
+  <section id="screenQuiz" class="hidden flex-1 flex flex-col justify-center px-4 py-4 max-w-5xl mx-auto w-full">
+    <!-- Header Kuis -->
+    <div class="flex justify-between items-center bg-white border-2 border-[#1A243B] rounded-2xl p-4 shadow mb-6">
+      <div class="flex items-center space-x-3">
+        <div id="quizAvatarBadge" class="w-12 h-12 rounded-xl bg-orange-100 border-2 border-[#EE6A2C] text-[#EE6A2C] font-extrabold text-lg flex items-center justify-center">
+          11
+        </div>
+        <div>
+          <span class="text-xs font-bold uppercase text-slate-400 tracking-wider">Giliran Menjawab:</span>
+          <h3 id="quizCurrentStudent" class="text-xl md:text-2xl font-display font-bold text-[#1A243B]">Absen 11</h3>
+        </div>
+      </div>
+
+      <!-- Nomor Soal & Timer Ring -->
+      <div class="flex items-center space-x-4">
+        <div class="text-right hidden sm:block">
+          <span class="text-xs font-bold text-slate-400 block">PROGRES KUIS</span>
+          <span id="quizQuestionTracker" class="text-sm font-extrabold text-[#1A243B]">Soal 1 dari 30</span>
+        </div>
+
+        <div class="relative flex items-center justify-center w-14 h-14 bg-amber-50 rounded-full border-2 border-[#1A243B]">
+          <span id="quizTimerText" class="font-display text-xl font-bold text-[#1A243B]">30</span>
+          <div id="quizTimerPulse" class="absolute inset-0 rounded-full border-2 border-transparent"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kartu Pertanyaan -->
+    <div class="bg-white border-3 border-[#1A243B] rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden">
+      <div class="flex items-start space-x-4 mb-6">
+        <span class="text-4xl p-2 bg-amber-100 rounded-2xl border border-amber-300" id="quizQuestionIcon">⚗️</span>
+        <div class="flex-1">
+          <h2 id="quizQuestionText" class="text-xl md:text-2xl font-bold text-[#1A243B] leading-snug">
+            Berapakah jumlah elektron maksimum yang dapat menempati kulit atom K?
+          </h2>
+        </div>
+      </div>
+
+      <!-- Opsi Jawaban (A, B, C, D) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6" id="quizOptionsContainer">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== BOTTOM CONTROLS BAR (Screenshots 378-382) ==================== -->
+  <footer id="bottomControlsBar" class="w-full bg-transparent px-4 py-3 z-30">
+    <div class="max-w-6xl mx-auto flex flex-wrap justify-center items-center gap-2 sm:gap-3 text-xs md:text-sm font-bold">
+      
+      <button id="btnControlSkip" class="btn-3d px-3 md:px-4 py-2.5 rounded-xl bg-slate-300 hover:bg-slate-400 text-slate-800 flex items-center space-x-1.5 shadow-sm border border-slate-400">
+        <span>⏭ Lewati soal</span>
+      </button>
+
+      <button id="btnControlGuide" class="btn-3d px-3 md:px-4 py-2.5 rounded-xl bg-slate-300 hover:bg-slate-400 text-slate-800 flex items-center space-x-1.5 shadow-sm border border-slate-400">
+        <span>💡 Petunjuk</span>
+      </button>
+
+      <button id="btnControlTimer" class="btn-3d px-3 md:px-4 py-2.5 rounded-xl bg-slate-300 hover:bg-slate-400 text-slate-800 flex items-center space-x-1.5 shadow-sm border border-slate-400">
+        <span id="btnControlTimerIcon">⏸</span> <span id="btnControlTimerText">Jeda timer</span>
+      </button>
+
+      <button id="btnControlLeaderboard" class="btn-3d px-4 py-2.5 rounded-xl bg-[#1A243B] hover:bg-[#28375A] text-white flex items-center space-x-1.5 shadow-md border-2 border-slate-900">
+        <span>🏆 Papan skor</span>
+      </button>
+
+      <button id="btnControlFinish" class="btn-3d px-3 md:px-4 py-2.5 rounded-xl bg-[#1A243B] hover:bg-[#28375A] text-white flex items-center space-x-1.5 shadow-md border-2 border-slate-900">
+        <span>🏁 Selesai</span>
+      </button>
+
+      <button id="btnControlFullscreen" class="btn-3d px-3 md:px-4 py-2.5 rounded-xl bg-[#1A243B] hover:bg-[#28375A] text-white flex items-center space-x-1.5 shadow-md border-2 border-slate-900">
+        <span id="fsIcon">⛶</span> <span id="fsText">Layar penuh</span>
+      </button>
+
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. MODAL RESUME PERMAINAN (Screenshot 374) -->
+  <div id="modalResume" class="fixed inset-0 modal-backdrop hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-[#FFF8ED] border-4 border-[#1A243B] rounded-3xl max-w-lg w-full p-8 text-center shadow-2xl transform scale-100 transition-all">
+      <h3 class="font-display text-3xl md:text-4xl font-extrabold text-[#1A243B] mb-3">
+        Lanjutkan permainan?
+      </h3>
+      <p id="resumeDescriptionText" class="text-base md:text-lg text-slate-700 font-semibold mb-8">
+        Ada permainan yang belum selesai: 1 dari 25 siswa sudah bermain.
+      </p>
+
+      <div class="flex justify-center items-center space-x-4">
+        <button id="btnResumeNew" class="btn-3d btn-navy-outline px-6 py-3.5 rounded-2xl text-base md:text-lg font-bold min-w-[130px]">
+          Mulai Baru
+        </button>
+        <button id="btnResumeContinue" class="btn-3d btn-green-solid px-8 py-3.5 rounded-2xl text-base md:text-lg font-bold min-w-[140px]">
+          Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MODAL PEMENANG TERPILIH (Screenshot 380) -->
+  <div id="modalWinner" class="fixed inset-0 modal-backdrop hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-[#FFF8ED] border-4 border-[#1A243B] rounded-3xl max-w-md w-full p-8 text-center shadow-2xl relative">
+      <span class="text-xs uppercase font-extrabold tracking-widest text-slate-500 block mb-1">
+        Yang mendapat giliran:
+      </span>
+      <h2 id="winnerStudentName" class="font-display text-5xl md:text-6xl font-black text-[#EE6A2C] my-4 tracking-tight">
+        Absen 11
+      </h2>
+
+      <div class="mt-8 flex justify-center">
+        <button id="btnTakeQuestion" class="btn-3d btn-green-solid px-8 py-4 rounded-2xl text-xl font-extrabold flex items-center space-x-3 shadow-lg">
+          <span>📝 Ambil Soal</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL FEEDBACK HASIL JAWABAN & PEMBAHASAN (Screenshot 381) -->
+  <div id="modalResultFeedback" class="fixed inset-0 modal-backdrop hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-[#FFF8ED] border-4 border-[#1A243B] rounded-3xl max-w-xl w-full p-7 md:p-8 text-center shadow-2xl relative">
+      
+      <!-- Bintang Bintang Sesuai Skor -->
+      <div id="feedbackStars" class="flex justify-center space-x-2 text-4xl md:text-5xl text-amber-400 mb-3">
+        <span>★</span><span>★</span><span>★</span>
+      </div>
+
+      <h3 id="feedbackTitle" class="font-display text-2xl md:text-3xl font-extrabold text-[#1A243B] mb-2">
+        Hebat, Absen 11! Benar sekali!
+      </h3>
+      <p id="feedbackCorrectSubtitle" class="text-base md:text-lg font-extrabold text-emerald-700 mb-5">
+        Jawaban: 24 liter
+      </p>
+
+      <!-- Langkah Pembahasan Terstruktur Kotak Putih -->
+      <div id="feedbackStepsContainer" class="space-y-3 mb-6 text-left">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="flex justify-center">
+        <button id="btnNextStudentFromFeedback" class="btn-3d btn-green-solid px-8 py-4 rounded-2xl text-lg md:text-xl font-extrabold flex items-center space-x-2 shadow-lg">
+          <span>Siswa Berikutnya ▶</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. MODAL PAPAN SKOR / LEADERBOARD (Screenshot 382) -->
+  <div id="modalLeaderboard" class="fixed inset-0 modal-backdrop hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-[#FFF8ED] border-4 border-[#1A243B] rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl flex flex-col max-h-[90vh]">
+      
+      <div class="text-center mb-4 flex items-center justify-center space-x-3">
+        <span class="text-3xl md:text-4xl">🏆</span>
+        <h3 class="font-display text-3xl md:text-4xl font-extrabold text-[#1A243B]">
+          Papan Skor
+        </h3>
+      </div>
+
+      <div class="flex justify-between items-center bg-amber-100/70 border border-amber-300 rounded-xl px-4 py-2 mb-4 text-xs md:text-sm font-bold text-amber-900">
+        <span id="lbTotalStudentsInfo">Total Siswa: 25</span>
+        <span id="lbAverageScoreInfo">Rata-rata Skor: 0 Poin</span>
+      </div>
+
+      <!-- List Papan Skor Kolom Ganda (Mirip Screenshot 382) -->
+      <div id="leaderboardList" class="overflow-y-auto flex-1 pr-2 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 border-t border-b border-amber-200 py-3 text-sm md:text-base">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="mt-6 flex flex-wrap justify-between items-center gap-3">
+        <button id="btnExportCSV" class="btn-3d px-4 py-2.5 rounded-xl border border-slate-400 bg-white hover:bg-slate-50 text-xs md:text-sm font-bold text-slate-800">
+          📥 Unduh CSV
+        </button>
+        <button id="btnCloseLeaderboard" class="btn-3d px-8 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-base shadow border-2 border-blue-900">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. MODAL PETUNJUK PERMAINAN -->
+  <div id="modalGuide" class="fixed inset-0 modal-backdrop hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-[#FFF8ED] border-4 border-[#1A243B] rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="text-center mb-5">
+        <span class="text-4xl block mb-2">💡</span>
+        <h3 class="font-display text-2xl md:text-3xl font-extrabold text-[#1A243B]">Petunjuk Permainan</h3>
+      </div>
+
+      <div class="space-y-4 text-sm text-slate-700 leading-relaxed font-medium">
+        <div class="bg-white p-3.5 rounded-xl border-2 border-slate-200">
+          <p class="font-bold text-[#1A243B] mb-1">🎡 1. Memutar Roda</p>
+          <p>Tekan tombol <strong>Putar</strong> untuk memutar roda acak. Jarum segitiga navy di atas akan menentukan siswa yang maju.</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border-2 border-slate-200">
+          <p class="font-bold text-[#1A243B] mb-1">📝 2. Menjawab Kuis</p>
+          <p>Siswa terpilih akan membaca soal matematika/materi dan memilih opsi jawaban sebelum timer habis.</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border-2 border-slate-200">
+          <p class="font-bold text-[#1A243B] mb-1">⭐ 3. Sistem Poin</p>
+          <p>Jawaban benar memberikan <strong>+10 poin</strong> serta 3 bintang. Pembahasan lengkap otomatis tampil setelah soal dijawab.</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border-2 border-slate-200">
+          <p class="font-bold text-[#1A243B] mb-1">🔄 4. Mode Pengulangan</p>
+          <p>Dapat diatur apakah siswa yang sudah terpilih dieliminasi sementara atau tetap berada di dalam roda putar.</p>
+        </div>
+      </div>
+
+      <div class="mt-6 text-center">
+        <button id="btnCloseGuide" class="btn-3d btn-green-solid px-8 py-3 rounded-xl font-bold">
+          Saya Mengerti
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. MODAL PENGATURAN LENGKAP (Screenshot 376/377 + Bank Soal) -->
+  <div id="modalSettings" class="fixed inset-0 modal-backdrop hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-[#FFF8ED] border-4 border-[#1A243B] rounded-3xl max-w-4xl w-full p-6 md:p-8 shadow-2xl flex flex-col max-h-[92vh]">
+      
+      <div class="flex justify-between items-center mb-4 pb-2 border-b-2 border-amber-200">
+        <div>
+          <h2 class="font-display text-2xl md:text-3xl font-black text-[#1A243B]">Pengaturan Permainan</h2>
+          <p class="text-xs font-bold text-slate-500">Sesuaikan jumlah peserta, timer kuis, dan data soal pembelajaran</p>
+        </div>
+        <button id="btnCloseSettingsX" class="text-2xl font-bold text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+
+      <!-- Navigation Tabs Pengaturan -->
+      <div class="flex space-x-2 border-b border-slate-300 pb-2 mb-4 text-xs md:text-sm font-bold">
+        <button id="tabBtnGeneral" class="px-4 py-2 rounded-xl bg-[#1A243B] text-white">Umum & Peserta</button>
+        <button id="tabBtnQuestions" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300">Bank Soal (30 Soal)</button>
+      </div>
+
+      <!-- TAB 1: UMUM & PESERTA (Screenshot 376/377) -->
+      <div id="tabContentGeneral" class="overflow-y-auto flex-1 pr-1 space-y-6">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          
+          <!-- Box Peserta -->
+          <div class="bg-white border-3 border-[#1A243B] rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center space-x-2 mb-4">
+              <span class="text-2xl">👦👧</span>
+              <h4 class="font-display text-xl font-bold text-[#1A243B]">Peserta</h4>
+            </div>
+
+            <!-- Switcher Mode Input Siswa -->
+            <div class="flex bg-amber-100 p-1 rounded-xl mb-4 text-xs font-bold">
+              <button id="btnTabAbsen" class="flex-1 py-2 rounded-lg bg-[#1A243B] text-white transition-all">Nomor Absen</button>
+              <button id="btnTabCustomName" class="flex-1 py-2 rounded-lg text-slate-700 hover:text-black transition-all">Daftar Nama</button>
+            </div>
+
+            <!-- Mode 1: Angka Absen Saja (Screenshot 376) -->
+            <div id="panelAbsenControls">
+              <p class="text-xs text-slate-500 font-bold mb-2">Jumlah siswa (nomor absen 1 sampai N)</p>
+              <div class="flex items-center space-x-3">
+                <button id="btnDecCount" class="w-12 h-12 rounded-xl bg-[#F4BA39] border-2 border-[#1A243B] font-display text-2xl font-bold flex items-center justify-center hover:bg-amber-400 btn-3d">
+                  -
+                </button>
+                <div class="flex-1 h-12 rounded-xl border-2 border-[#1A243B] bg-white flex items-center justify-center font-display text-2xl font-bold text-[#1A243B]">
+                  <span id="txtStudentCountDisplay">25</span>
+                </div>
+                <button id="btnIncCount" class="w-12 h-12 rounded-xl bg-[#F4BA39] border-2 border-[#1A243B] font-display text-2xl font-bold flex items-center justify-center hover:bg-amber-400 btn-3d">
+                  +
+                </button>
+              </div>
+            </div>
+
+            <!-- Mode 2: Custom Textarea Daftar Nama Asli -->
+            <div id="panelCustomNameControls" class="hidden">
+              <p class="text-xs text-slate-500 font-bold mb-1">Ketik/tempel nama siswa (1 baris per nama):</p>
+              <textarea id="txtCustomNames" rows="5" class="w-full text-xs font-semibold p-2 border-2 border-[#1A243B] rounded-xl focus:outline-none focus:border-amber-500" placeholder="Ahmad&#10;Budi&#10;Citra&#10;Dedi..."></textarea>
+              <div class="flex justify-between items-center mt-2">
+                <span id="lblCustomNamesCount" class="text-[11px] font-bold text-slate-500">25 nama terdeteksi</span>
+                <button id="btnShuffleNames" class="text-[11px] font-bold text-blue-600 hover:underline">🔀 Acak Urutan</button>
+              </div>
+            </div>
+
+            <!-- Opsi Eliminasi -->
+            <div class="mt-5 pt-4 border-t border-slate-200">
+              <label class="flex items-center space-x-3 cursor-pointer">
+                <input type="checkbox" id="chkEliminationMode" checked class="w-5 h-5 text-emerald-600 rounded">
+                <span class="text-xs font-bold text-slate-800">Mode Tanpa Pengulangan (Keluarkan siswa terpilih)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Box Timer (Screenshot 376/377) -->
+          <div class="bg-white border-3 border-[#1A243B] rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center space-x-2 mb-4">
+                <span class="text-2xl">⏱️</span>
+                <h4 class="font-display text-xl font-bold text-[#1A243B]">Timer</h4>
+              </div>
+
+              <!-- Switch Timer Aktif -->
+              <div class="flex items-center space-x-3 mb-4">
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="chkTimerActive" checked class="sr-only peer">
+                  <div class="w-14 h-8 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-7 after:w-7 after:transition-all peer-checked:bg-[#1B8E57]"></div>
+                </label>
+                <span id="lblTimerStatus" class="font-display text-lg font-bold text-[#1A243B]">Timer AKTIF</span>
+              </div>
+
+              <p class="text-xs text-slate-500 font-bold mb-2">Waktu untuk setiap soal:</p>
+              <div class="grid grid-cols-3 gap-2 mb-3">
+                <button type="button" data-seconds="30" class="btnTimerChoice py-2.5 rounded-xl border-2 border-[#1A243B] font-display font-bold text-sm bg-white hover:bg-slate-50">30 detik</button>
+                <button type="button" data-seconds="60" class="btnTimerChoice py-2.5 rounded-xl border-2 border-[#1A243B] font-display font-bold text-sm bg-blue-600 text-white shadow">60 detik</button>
+                <button type="button" data-seconds="90" class="btnTimerChoice py-2.5 rounded-xl border-2 border-[#1A243B] font-display font-bold text-sm bg-white hover:bg-slate-50">90 detik</button>
+              </div>
+
+              <p class="text-[11px] text-slate-500 font-medium leading-relaxed">
+                Bank soal: 30 soal Kimia SMA Kelas 10 Level 1 yang setara. Urutan soal diacak dan setiap soal hanya muncul sekali.
+              </p>
+            </div>
+
+            <!-- Info Guru & Kelas -->
+            <div class="mt-4 pt-3 border-t border-slate-200 grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label class="font-bold text-slate-500 block">Mata Pelajaran</label>
+                <input type="text" id="cfgSubject" value="Kuis Kimia" class="w-full p-1.5 border border-slate-300 rounded-lg font-bold">
+              </div>
+              <div>
+                <label class="font-bold text-slate-500 block">Kelas / Fase</label>
+                <input type="text" id="cfgClass" value="Kelas 10 • Fase E" class="w-full p-1.5 border border-slate-300 rounded-lg font-bold">
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- TAB 2: BANK SOAL INTERAKTIF -->
+      <div id="tabContentQuestions" class="hidden overflow-y-auto flex-1 pr-1 space-y-4">
+        <div class="flex justify-between items-center bg-amber-50 p-3 rounded-xl border border-amber-200">
+          <span class="text-xs font-bold text-amber-900">Total 30 Soal Tematik Kimia SMA Kelas 10 Terpasang</span>
+          <button id="btnResetDefaultQuestions" class="text-xs font-bold text-red-600 hover:underline">Kembalikan 30 Soal Standar</button>
+        </div>
+
+        <div id="questionsEditorList" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Footer Tombol Aksi Pengaturan -->
+      <div class="mt-5 pt-3 border-t-2 border-amber-200 flex flex-wrap justify-between items-center gap-3">
+        <button id="btnResetAllData" class="btn-3d px-4 py-2.5 rounded-xl border-2 border-red-500 text-red-700 bg-white hover:bg-red-50 text-xs md:text-sm font-bold">
+          ⚠️ Reset Semua Data
+        </button>
+
+        <div class="flex space-x-3">
+          <button id="btnCancelSettings" class="btn-3d btn-navy-outline px-6 py-2.5 rounded-xl font-bold text-sm">
+            Batal
+          </button>
+          <button id="btnSaveSettings" class="btn-3d btn-green-solid px-8 py-2.5 rounded-xl font-bold text-sm">
+            Mulai Permainan ▶
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 7. MODAL GAME OVER / SELESAI PERMAINAN -->
+  <div id="modalGameOver" class="fixed inset-0 modal-backdrop hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-[#FFF8ED] border-4 border-[#1A243B] rounded-3xl max-w-lg w-full p-8 text-center shadow-2xl">
+      <span class="text-5xl block mb-2">🎉</span>
+      <h3 class="font-display text-3xl md:text-4xl font-extrabold text-[#1A243B] mb-2">
+        Permainan Selesai!
+      </h3>
+      <p class="text-slate-600 font-semibold mb-6">Seluruh rangkaian putaran soal kuis kelas telah selesai dilaksanakan.</p>
+
+      <div class="bg-white border-2 border-amber-300 rounded-2xl p-4 mb-6 grid grid-cols-3 gap-2 text-center">
+        <div>
+          <span class="text-xs font-bold text-slate-400 block">SISWA MAIN</span>
+          <span id="finalPlayedCount" class="font-display text-2xl font-bold text-slate-800">25</span>
+        </div>
+        <div>
+          <span class="text-xs font-bold text-slate-400 block">BENAR</span>
+          <span id="finalCorrectCount" class="font-display text-2xl font-bold text-emerald-600">0</span>
+        </div>
+        <div>
+          <span class="text-xs font-bold text-slate-400 block">RATA-RATA</span>
+          <span id="finalAvgScore" class="font-display text-2xl font-bold text-blue-600">0%</span>
+        </div>
+      </div>
+
+      <div class="flex justify-center space-x-3">
+        <button id="btnFinalShowScore" class="btn-3d btn-navy-outline px-5 py-3 rounded-xl font-bold text-sm">
+          🏆 Lihat Papan Skor
+        </button>
+        <button id="btnFinalPlayAgain" class="btn-3d btn-green-solid px-6 py-3 rounded-xl font-bold text-sm">
+          Main Lagi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Alert Toast Box (Pengganti alert() dilarang) -->
+  <div id="toastNotification" class="fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-[#1A243B] text-white px-6 py-3 rounded-2xl shadow-2xl z-50 transition-all duration-300 opacity-0 pointer-events-none text-sm font-bold flex items-center space-x-2 border border-slate-700">
+    <span id="toastIcon">ℹ️</span>
+    <span id="toastMessage">Pesan informasi</span>
+  </div>
+
+  <!-- ==================== SCRIPT JAVASCRIPT ==================== -->
+  <script>
+    /* =========================================================================
+       BANK SOAL DEFAULT (30 SOAL LENGKAP KIMIA SMA KELAS 10 / FASE E)
+       ========================================================================= */
+    const DEFAULT_QUESTIONS = [
+      {
+        question: "Berapakah jumlah elektron maksimum yang dapat menempati kulit K pada suatu atom?",
+        icon: "⚛️",
+        options: [
+          "2 elektron",
+          "8 elektron",
+          "18 elektron",
+          "32 elektron"
+        ],
+        correctAnswer: 0,
+        steps: [
+          "Rumus kapasitas maksimum kulit atom adalah 2n².",
+          "Kulit K merupakan kulit pertama (n = 1), sehingga 2(1)² = 2 elektron."
+        ]
+      },
+      {
+        question: "Partikel penyusun inti atom yang bermuatan positif disebut...",
+        icon: "🔬",
+        options: [
+          "Elektron",
+          "Proton",
+          "Neutron",
+          "Positron"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Inti atom tersusun atas proton yang bermuatan positif dan neutron yang netral.",
+          "Elektron berada di luar inti dan bermuatan negatif."
+        ]
+      },
+      {
+        question: "Unsur dengan nomor atom 11 memiliki konfigurasi elektron kulit (Bohr) yaitu...",
+        icon: "🧪",
+        options: [
+          "2, 9",
+          "2, 8, 1",
+          "2, 7, 2",
+          "2, 8, 8, 1"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Nomor atom 11 memiliki 11 elektron netral.",
+          "Pengisian kulit: Kulit K = 2, Kulit L = 8, Kulit M = 1 (2, 8, 1)."
+        ]
+      },
+      {
+        question: "Unsur yang memiliki konfigurasi elektron 2, 8, 7 terletak pada golongan...",
+        icon: "📊",
+        options: [
+          "Golongan IIA",
+          "Golongan VA",
+          "Golongan VIIA",
+          "Golongan VIIIA"
+        ],
+        correctAnswer: 2,
+        steps: [
+          "Elektron valensi (elektron pada kulit terluar) menentukan nomor golongan.",
+          "Karena elektron valensinya 7, maka unsur berada pada Golongan VIIA (Halogen)."
+        ]
+      },
+      {
+        question: "Partikel subatomik yang memiliki massa paling kecil di antara partikel dasar atom adalah...",
+        icon: "⚖️",
+        options: [
+          "Proton",
+          "Neutron",
+          "Elektron",
+          "Inti atom"
+        ],
+        correctAnswer: 2,
+        steps: [
+          "Massa elektron sangat kecil (sekitar 1/1836 massa proton).",
+          "Sehingga massa elektron diabaikan dalam perhitungan massa atom relatif."
+        ]
+      },
+      {
+        question: "Atom-atom yang memiliki nomor atom sama tetapi nomor massa berbeda dinamakan...",
+        icon: "🏷️",
+        options: [
+          "Isoton",
+          "Isobar",
+          "Isotop",
+          "Isomer"
+        ],
+        correctAnswer: 2,
+        steps: [
+          "Isotop memiliki jumlah proton (nomor atom) sama, namun jumlah neutronnya berbeda sehingga nomor massanya berbeda.",
+          "Contohnya: Karbon-12 dan Karbon-14."
+        ]
+      },
+      {
+        question: "Dalam satu periode dari kiri ke kanan pada tabel periodik, jari-jari atom cenderung...",
+        icon: "📏",
+        options: [
+          "Semakin besar",
+          "Semakin kecil",
+          "Tetap sama",
+          "Berubah acak"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Dari kiri ke kanan dalam satu periode, muatan inti bertambah sementara jumlah kulit tetap.",
+          "Gaya tarik inti terhadap elektron semakin kuat sehingga ukuran jari-jari atom mengecil."
+        ]
+      },
+      {
+        question: "Energi minimum yang dibutuhkan untuk melepaskan satu elektron dari suatu atom netral dalam fase gas disebut...",
+        icon: "⚡",
+        options: [
+          "Afinitas elektron",
+          "Keelektronegatifan",
+          "Energi ionisasi",
+          "Energi kisi"
+        ],
+        correctAnswer: 2,
+        steps: [
+          "Energi ionisasi merupakan energi yang diserap atom untuk melepas elektron valensi membentuk kation.",
+          "Sedangkan afinitas elektron adalah energi yang menyertai penangkapan elektron."
+        ]
+      },
+      {
+        question: "Ikatan kimia yang terbentuk akibat serah-terima elektron antara atom logam dan non-logam disebut...",
+        icon: "🔗",
+        options: [
+          "Ikatan kovalen polar",
+          "Ikatan kovalen nonpolar",
+          "Ikatan ion",
+          "Ikatan hidrogen"
+        ],
+        correctAnswer: 2,
+        steps: [
+          "Atom logam mudah melepas elektron membentuk kation (+).",
+          "Atom non-logam menerima elektron membentuk anion (-), menghasilkan gaya elektrostatik (ikatan ion)."
+        ]
+      },
+      {
+        question: "Senyawa berikut yang memiliki jenis ikatan kovalen adalah...",
+        icon: "💧",
+        options: [
+          "NaCl",
+          "H₂O",
+          "MgO",
+          "CaCl₂"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "H dan O keduanya adalah unsur non-logam.",
+          "Ikatan terbentuk melalui pemakaian bersama pasangan elektron (ikatan kovalen)."
+        ]
+      },
+      {
+        question: "Kecenderungan atom untuk mencapai konfigurasi elektron stabil dengan 8 elektron valensi disebut aturan...",
+        icon: "8️⃣",
+        options: [
+          "Duplet",
+          "Oktet",
+          "Hund",
+          "Pauli"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Kaidah oktet menyatakan atom cenderung memiliki 8 elektron di kulit terluar menyerupai gas mulia.",
+          "Kaidah duplet berlaku untuk atom kecil seperti Hidrogen dan Helium (2 elektron)."
+        ]
+      },
+      {
+        question: "Rumus kimia yang terbentuk antara ion Ca²⁺ dan ion Cl⁻ adalah...",
+        icon: "🧂",
+        options: [
+          "CaCl",
+          "Ca₂Cl",
+          "CaCl₂",
+          "Ca₂Cl₂"
+        ],
+        correctAnswer: 2,
+        steps: [
+          "Muatan total senyawa netral harus sama dengan nol.",
+          "Dibutuhkan 2 ion Cl⁻ untuk menetralkan 1 ion Ca²⁺ sehingga terbentuk CaCl₂."
+        ]
+      },
+      {
+        question: "Jumlah proton, elektron, dan neutron dari atom ²³₁₁Na berturut-turut adalah...",
+        icon: "🔢",
+        options: [
+          "11, 11, 12",
+          "11, 12, 11",
+          "12, 11, 11",
+          "11, 11, 23"
+        ],
+        correctAnswer: 0,
+        steps: [
+          "Nomor atom (Z) = 11, maka proton = 11 dan elektron = 11.",
+          "Neutron = Nomor Massa (A) - Nomor Atom (Z) = 23 - 11 = 12."
+        ]
+      },
+      {
+        question: "Golongan unsur yang terkenal sangat stabil dan sukar bereaksi dengan unsur lain adalah...",
+        icon: "🎈",
+        options: [
+          "Alkali (IA)",
+          "Alkali Tanah (IIA)",
+          "Halogen (VIIA)",
+          "Gas Mulia (VIIIA)"
+        ],
+        correctAnswer: 3,
+        steps: [
+          "Golongan VIIIA (Gas Mulia) memiliki kulit elektron terluar yang penuh (duplet/oktet).",
+          "Konfigurasi stabil ini membuat gas mulia bersifat inert (sangat sukar bereaksi)."
+        ]
+      },
+      {
+        question: "Unsur yang memiliki kemampuan paling kuat untuk menarik pasangan elektron ikatan (keelektronegatifan tertinggi) adalah...",
+        icon: "🧲",
+        options: [
+          "Oksigen (O)",
+          "Fluorin (F)",
+          "Klorin (Cl)",
+          "Nitrogen (N)"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Fluorin (F) memiliki nilai skala keelektronegatifan Pauling tertinggi, yaitu 4,0.",
+          "Fluorin berada di ujung kanan atas tabel periodik (di luar gas mulia)."
+        ]
+      },
+      {
+        question: "Hukum yang menyatakan bahwa 'massa zat sebelum dan sesudah reaksi kimia adalah sama' dikemukakan oleh...",
+        icon: "⚖️",
+        options: [
+          "Lavoisier",
+          "Proust",
+          "Dalton",
+          "Avogadro"
+        ],
+        correctAnswer: 0,
+        steps: [
+          "Antoine Lavoisier merumuskan Hukum Kekekalan Massa.",
+          "Dalam sistem tertutup, massa zat sebelum dan sesudah reaksi tidak berubah."
+        ]
+      },
+      {
+        question: "Unsur kalium (K) memiliki nomor atom 19. Jumlah elektron valensinya adalah...",
+        icon: "🍌",
+        options: [
+          "1",
+          "2",
+          "7",
+          "9"
+        ],
+        correctAnswer: 0,
+        steps: [
+          "Konfigurasi elektron ₁₉K = 2, 8, 8, 1.",
+          "Elektron pada kulit terluar (valensi) berjumlah 1, sehingga termasuk golongan IA."
+        ]
+      },
+      {
+        question: "Dua atom yang memiliki jumlah neutron sama tetapi nomor atomnya berbeda disebut pasangan...",
+        icon: "🧩",
+        options: [
+          "Isotop",
+          "Isobar",
+          "Isoton",
+          "Isomer"
+        ],
+        correctAnswer: 2,
+        steps: [
+          "Isoton adalah spesi yang memiliki jumlah neutron (A - Z) sama.",
+          "Contoh: ¹³₆C (7 neutron) dan ¹⁴₇N (7 neutron)."
+        ]
+      },
+      {
+        question: "Model atom yang menggambarkan elektron bergerak mengelilingi inti pada lintasan atau tingkat energi tertentu diajukan oleh...",
+        icon: "🪐",
+        options: [
+          "John Dalton",
+          "J.J. Thomson",
+          "Ernest Rutherford",
+          "Niels Bohr"
+        ],
+        correctAnswer: 3,
+        steps: [
+          "Niels Bohr menyempurnakan model Rutherford dengan konsep tingkat energi (kulit atom).",
+          "Elektron tidak memancarkan energi selama berada pada lintasannya."
+        ]
+      },
+      {
+        question: "Sifat unsur logam yang menyebabkan logam dapat menghantarkan arus listrik dengan sangat baik adalah adanya...",
+        icon: "💡",
+        options: [
+          "Lautan elektron yang bergerak bebas",
+          "Ikatan kovalen yang kaku",
+          "Ion negatif yang terperangkap",
+          "Proton yang berpindah-pindah"
+        ],
+        correctAnswer: 0,
+        steps: [
+          "Pada ikatan logam terdapat model lautan elektron (electron sea model).",
+          "Elektron valensi terdelokalisasi dan bebas bergerak membawa muatan listrik."
+        ]
+      },
+      {
+        question: "Berapakah jumlah atom oksigen dalam 2 molekul asam sulfat (H₂SO₄)?",
+        icon: "🧪",
+        options: [
+          "2 atom",
+          "4 atom",
+          "6 atom",
+          "8 atom"
+        ],
+        correctAnswer: 3,
+        steps: [
+          "Dalam 1 molekul H₂SO₄ terdapat 4 atom oksigen.",
+          "Untuk 2 molekul H₂SO₄: 2 × 4 = 8 atom oksigen."
+        ]
+      },
+      {
+        question: "Nama senyawa dengan rumus kimia CO₂ adalah...",
+        icon: "💨",
+        options: [
+          "Karbon monoksida",
+          "Karbon dioksida",
+          "Monokarbon dioksida",
+          "Kalsium oksida"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "C adalah karbon, O adalah oksigen.",
+          "Karena terdapat 2 atom O, diberi awalan di- sehingga namanya Karbon dioksida."
+        ]
+      },
+      {
+        question: "Senyawa berikut yang berwujud gas pada suhu ruang dan mempunyai ikatan kovalen rangkap tiga adalah...",
+        icon: "🧪",
+        options: [
+          "O₂",
+          "H₂",
+          "N₂",
+          "Cl₂"
+        ],
+        correctAnswer: 2,
+        steps: [
+          "Molekul N₂ memerlukan 3 elektron untuk mencapai oktet.",
+          "Kedua atom nitrogen memakai bersama 3 pasang elektron (ikatan kovalen rangkap 3)."
+        ]
+      },
+      {
+        question: "Unsur golongan alkali tanah pada sistem periodik terletak pada golongan...",
+        icon: "🧱",
+        options: [
+          "IA",
+          "IIA",
+          "IIIA",
+          "IVA"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Golongan IA dinamakan logam alkali.",
+          "Golongan IIA dinamakan logam alkali tanah (Be, Mg, Ca, Sr, Ba, Ra)."
+        ]
+      },
+      {
+        question: "Bilangan yang menunjukkan jumlah mol zat terlarut dalam 1 liter larutan disebut...",
+        icon: "🧪",
+        options: [
+          "Molalitas",
+          "Molaritas",
+          "Fraksi mol",
+          "Persen massa"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Molaritas (M) didefinisikan sebagai mol zat terlarut per liter larutan (mol/L).",
+          "Molalitas (m) berbasis massa pelarut dalam kilogram."
+        ]
+      },
+      {
+        question: "Berapa massa molekul relatif (Mr) dari air (H₂O) jika diketahui Ar H = 1 dan Ar O = 16?",
+        icon: "💧",
+        options: [
+          "17",
+          "18",
+          "20",
+          "34"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Mr H₂O = (2 × Ar H) + (1 × Ar O)",
+          "Mr H₂O = (2 × 1) + 16 = 18 g/mol."
+        ]
+      },
+      {
+        question: "Jika 12 gram karbon (Ar C = 12) bereaksi sempurna, jumlah mol atom karbon tersebut adalah...",
+        icon: "⚖️",
+        options: [
+          "0,5 mol",
+          "1 mol",
+          "2 mol",
+          "12 mol"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Jumlah mol = massa (gram) : Ar",
+          "Mol C = 12 gram : 12 g/mol = 1 mol."
+        ]
+      },
+      {
+        question: "Suatu larutan yang dapat menghantarkan arus listrik dengan kuat disebut larutan...",
+        icon: "⚡",
+        options: [
+          "Elektrolit kuat",
+          "Elektrolit lemah",
+          "Non-elektrolit",
+          "Netral"
+        ],
+        correctAnswer: 0,
+        steps: [
+          "Larutan elektrolit kuat terionisasi sempurna menjadi ion-ion bebas.",
+          "Ion-ion ini dapat bergerak bebas mengalirkan arus listrik dengan baik."
+        ]
+      },
+      {
+        question: "Senyawa amonia memiliki rumus kimia...",
+        icon: "🧫",
+        options: [
+          "NH₃",
+          "CH₄",
+          "HNO₃",
+          "NO₂"
+        ],
+        correctAnswer: 0,
+        steps: [
+          "Amonia tersusun atas 1 atom nitrogen dan 3 atom hidrogen dengan rumus NH₃.",
+          "CH₄ adalah metana, dan HNO₃ adalah asam nitrat."
+        ]
+      },
+      {
+        question: "Reaksi kimia yang melepaskan kalor atau panas ke lingkungan disebut reaksi...",
+        icon: "🔥",
+        options: [
+          "Endoterm",
+          "Eksoterm",
+          "Sublimasi",
+          "Kondensasi"
+        ],
+        correctAnswer: 1,
+        steps: [
+          "Reaksi eksoterm membebaskan energi panas ke lingkungan (suhu sistem naik).",
+          "Reaksi endoterm menyerap kalor dari lingkungan."
+        ]
+      }
+    ];
+
+    /* Palet Warna Segmen Roda (Sesuai Screenshot 378 & instruksi variasi cerah) */
+    const WHEEL_COLORS = [
+      "#E24A42", // Merah cerah
+      "#E9602A", // Oranye
+      "#2F72DC", // Biru terang
+      "#24A759", // Hijau cerah
+      "#E24A42", // Merah
+      "#8749C7", // Ungu
+      "#F3AC1D", // Kuning
+      "#0BA2B8", // Cyan toska
+      "#D43B65", // Magenta pink
+      "#E9602A", // Oranye
+      "#2F72DC", // Biru
+      "#24A759", // Hijau
+      "#E24A42", // Merah
+      "#8749C7", // Ungu
+      "#F3AC1D", // Kuning
+      "#0BA2B8", // Toska
+      "#D43B65", // Pink
+      "#E9602A", // Oranye
+      "#2F72DC", // Biru
+      "#24A759", // Hijau
+      "#E24A42", // Merah
+      "#F3AC1D", // Kuning
+      "#0BA2B8", // Toska
+      "#D43B65", // Pink
+      "#8749C7"  // Ungu
+    ];
+
+    /* =========================================================================
+       AUDIO SYSTEM MENGGUNAKAN WEB AUDIO API SINTETIK
+       ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+      playTick() {
+        if (!this.enabled) return;
+        this.init();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(580, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + 0.04);
+        gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.04);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.04);
+      }
+      playWin() {
+        if (!this.enabled) return;
+        this.init();
+        const notes = [440, 554, 659, 880];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.18, this.ctx.currentTime + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + i * 0.09 + 0.28);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + i * 0.09);
+          osc.stop(this.ctx.currentTime + i * 0.09 + 0.3);
+        });
+      }
+      playCorrect() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.2, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.4);
+        });
+      }
+      playWrong() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.35);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }
+    }
+
+    const audioApp = new SoundEngine();
+
+    /* =========================================================================
+       CONFETTI SYSTEM CANVAS
+       ========================================================================= */
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimationId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function triggerConfetti(durationMs = 3000) {
+      const colors = ['#EE6A2C', '#F4BA39', '#1B8E57', '#2563EB', '#EC4899', '#8B5CF6'];
+      for (let i = 0; i < 90; i++) {
+        confettiParticles.push({
+          x: window.innerWidth / 2 + (Math.random() - 0.5) * 200,
+          y: window.innerHeight * 0.45,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 1.5) * 12,
+          size: Math.random() * 8 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 8,
+          alpha: 1
+        });
+      }
+      if (!confettiAnimationId) {
+        animateConfetti();
+      }
+      setTimeout(() => {
+        // Biarkan sisa partikel melayang jatuh
+      }, durationMs);
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.25; // gravitasi
+        p.vx *= 0.99;
+        p.rotation += p.rotSpeed;
+        p.alpha -= 0.007;
+
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rotation * Math.PI) / 180);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.globalAlpha = Math.max(0, p.alpha);
+        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        confettiCtx.restore();
+
+        if (p.alpha <= 0 || p.y > confettiCanvas.height + 20) {
+          confettiParticles.splice(i, 1);
+        }
+      }
+
+      if (confettiParticles.length > 0) {
+        confettiAnimationId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimationId = null;
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    /* =========================================================================
+       STATE MANAJEMEN APLIKASI
+       ========================================================================= */
+    const STORAGE_KEY = 'RODA_PUTAR_APP_DATA_V1';
+
+    let appData = {
+      subject: 'Kuis Kimia',
+      className: 'Kelas 10 • Fase E',
+      timerEnabled: true,
+      timerDuration: 60,
+      eliminationMode: true,
+      students: [], // [{ id: 1, name: 'Absen 1', played: false, score: 0, correct: 0, wrong: 0, skipped: false }]
+      questions: [],
+      currentQuestionIndex: 0,
+      selectedStudentId: null,
+      gameStarted: false
+    };
+
+    // Runtime state (tidak semua masuk localstorage permanen)
+    let isSpinning = false;
+    let wheelAngle = 0; // sudut rotasi roda dalam radian
+    let timerInterval = null;
+    let timerRemaining = 60;
+    let isTimerPaused = false;
+
+    /* Muat / Inisialisasi Data Default */
+    function loadOrCreateData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          appData = Object.assign(appData, parsed);
+          // Validasi kelengkapan
+          if (!appData.students || appData.students.length === 0) {
+            initDefaultStudents(25);
+          }
+          if (!appData.questions || appData.questions.length === 0) {
+            appData.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+          }
+          return true;
+        } catch (e) {
+          console.error("Gagal load data:", e);
+        }
+      }
+      // Data Default jika belum ada
+      initDefaultStudents(25);
+      appData.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      saveData();
+      return false;
+    }
+
+    function initDefaultStudents(count = 25) {
+      appData.students = [];
+      for (let i = 1; i <= count; i++) {
+        appData.students.push({
+          id: i,
+          name: `Absen ${i}`,
+          played: false,
+          score: 0,
+          correct: 0,
+          wrong: 0,
+          skipped: false
+        });
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    }
+
+    /* =========================================================================
+       CANVAS RODA PUTAR FISIKA & RENDERING
+       ========================================================================= */
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const wheelCtx = wheelCanvas.getContext('2d');
+
+    // Mendapatkan daftar siswa aktif untuk roda (memperhitungkan mode eliminasi)
+    function getActiveStudentsForWheel() {
+      if (!appData.eliminationMode) {
+        return appData.students;
+      }
+      const unplayed = appData.students.filter(s => !s.played);
+      return unplayed.length > 0 ? unplayed : appData.students;
+    }
+
+    function drawWheel() {
+      const activeList = getActiveStudentsForWheel();
+      const numSegments = Math.max(1, activeList.length);
+      const centerX = wheelCanvas.width / 2;
+      const centerY = wheelCanvas.height / 2;
+      const radius = centerX - 14; // margin padding garis border navy
+
+      wheelCtx.clearRect(0, 0, wheelCanvas.width, wheelCanvas.height);
+
+      const arcAngle = (2 * Math.PI) / numSegments;
+
+      for (let i = 0; i < numSegments; i++) {
+        const student = activeList[i];
+        const startAngle = wheelAngle + i * arcAngle;
+        const endAngle = startAngle + arcAngle;
+
+        // Gambar Slice Segmen
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(centerX, centerY);
+        wheelCtx.arc(centerX, centerY, radius, startAngle, endAngle);
+        wheelCtx.closePath();
+
+        // Warna bergantian dari palet
+        const colorIndex = (student.id - 1) % WHEEL_COLORS.length;
+        wheelCtx.fillStyle = WHEEL_COLORS[colorIndex] || '#EE6A2C';
+        wheelCtx.fill();
+
+        // Garis pemisah putih tipis antar segmen
+        wheelCtx.strokeStyle = '#FFFFFF';
+        wheelCtx.lineWidth = 2.5;
+        wheelCtx.stroke();
+
+        // Teks Nama Siswa Melengkung Mengikuti Sudut
+        wheelCtx.save();
+        wheelCtx.translate(centerX, centerY);
+        wheelCtx.rotate(startAngle + arcAngle / 2);
+        wheelCtx.textAlign = 'right';
+        wheelCtx.fillStyle = '#FFFFFF';
+
+        // Ukuran font adaptif terhadap jumlah segmen
+        let fontSize = 16;
+        if (numSegments > 24) fontSize = 13;
+        else if (numSegments > 16) fontSize = 15;
+        else if (numSegments < 10) fontSize = 18;
+
+        wheelCtx.font = `bold ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+        wheelCtx.shadowColor = 'rgba(0,0,0,0.35)';
+        wheelCtx.shadowBlur = 3;
+
+        // Render teks dekat pinggir lingkaran
+        const textToDraw = student.name.length > 12 ? student.name.substring(0, 11) + '..' : student.name;
+        wheelCtx.fillText(textToDraw, radius - 20, 5);
+        wheelCtx.restore();
+      }
+
+      // Border Navy Luar
+      wheelCtx.beginPath();
+      wheelCtx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+      wheelCtx.strokeStyle = '#1A243B';
+      wheelCtx.lineWidth = 10;
+      wheelCtx.stroke();
+    }
+
+    /* Logika Putaran Roda dengan Penunjuk Tepat di Puncak Atas (Angle = 3*PI/2) */
+    function spinWheel() {
+      if (isSpinning) return;
+
+      const activeList = getActiveStudentsForWheel();
+      if (activeList.length === 0) {
+        showToast("Semua siswa sudah bermain!");
+        return;
+      }
+
+      isSpinning = true;
+      document.getElementById('btnSpinWheel').disabled = true;
+      document.getElementById('btnSpinWheel').classList.add('opacity-60', 'cursor-not-allowed');
+
+      // 1. Pilih pemenang secara adil menggunakan Random JavaScript
+      const winnerIndex = Math.floor(Math.random() * activeList.length);
+      const winnerStudent = activeList[winnerIndex];
+      const numSegments = activeList.length;
+      const arcAngle = (2 * Math.PI) / numSegments;
+
+      // Jarum penunjuk berada tepat di atas: sudut 270 derajat = 1.5 * Math.PI.
+      // Ketika roda diputar sebesar 'targetAngle', segmen 'winnerIndex' harus berada pada posisi jarum penunjuk.
+      // Posisi tengah segmen pemenang relatif: winnerIndex * arcAngle + arcAngle/2.
+      // Persamaan jarum: (wheelAngle + winnerCenter) % (2PI) = 1.5 PI (atau 3PI/2 mod 2PI)
+      const pointerAngle = 1.5 * Math.PI;
+      const winnerSegmentCenter = winnerIndex * arcAngle + arcAngle / 2;
+
+      // Tentukan total putaran penuh (5 sampai 8 putaran) untuk sensasi realistis 4-5 detik
+      const fullRotations = (Math.floor(Math.random() * 3) + 5) * 2 * Math.PI;
+
+      // Hitung sudut akhir yang tepat
+      let currentNormalized = wheelAngle % (2 * Math.PI);
+      if (currentNormalized < 0) currentNormalized += 2 * Math.PI;
+
+      let neededOffset = pointerAngle - winnerSegmentCenter;
+      while (neededOffset < 0) neededOffset += 2 * Math.PI;
+
+      const totalTargetRotation = wheelAngle + fullRotations + (neededOffset - currentNormalized);
+
+      const startTime = performance.now();
+      const spinDuration = 4800; // 4.8 detik
+      const startAngle = wheelAngle;
+      let lastTickIndex = -1;
+
+      function animateSpin(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(1, elapsed / spinDuration);
+
+        // Cubic ease-out deceleration curve
+        const easeOut = 1 - Math.pow(1 - progress, 3.2);
+
+        wheelAngle = startAngle + (totalTargetRotation - startAngle) * easeOut;
+        drawWheel();
+
+        // Efek Suara Tick saat melewati garis segmen
+        const currentTick = Math.floor((wheelAngle / arcAngle) % numSegments);
+        if (currentTick !== lastTickIndex) {
+          audioApp.playTick();
+          lastTickIndex = currentTick;
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(animateSpin);
+        } else {
+          // Putaran Selesai!
+          wheelAngle = totalTargetRotation;
+          drawWheel();
+          isSpinning = false;
+          document.getElementById('btnSpinWheel').disabled = false;
+          document.getElementById('btnSpinWheel').classList.remove('opacity-60', 'cursor-not-allowed');
+
+          onStudentSelected(winnerStudent);
+        }
+      }
+
+      requestAnimationFrame(animateSpin);
+    }
+
+    function onStudentSelected(student) {
+      appData.selectedStudentId = student.id;
+      saveData();
+
+      // Suara Menang & Confetti
+      audioApp.playWin();
+      triggerConfetti(3500);
+
+      // Tampilkan Modal Pemenang (Screenshot 380)
+      document.getElementById('winnerStudentName').textContent = student.name;
+      openModal('modalWinner');
+    }
+
+    /* =========================================================================
+       SISTEM KUIS INTERAKTIF & TIMER
+       ========================================================================= */
+    function startStudentQuiz() {
+      closeModal('modalWinner');
+      
+      const currentStudent = appData.students.find(s => s.id === appData.selectedStudentId);
+      if (!currentStudent) return;
+
+      // Pindah ke Layar Kuis
+      document.getElementById('screenGame').classList.add('hidden');
+      document.getElementById('screenQuiz').classList.remove('hidden');
+
+      // Ambil soal saat ini
+      const qIndex = appData.currentQuestionIndex % appData.questions.length;
+      const question = appData.questions[qIndex];
+
+      // Update Tampilan Header Siswa
+      document.getElementById('quizCurrentStudent').textContent = currentStudent.name;
+      const studentNum = currentStudent.name.replace(/[^0-9]/g, '') || (currentStudent.id);
+      document.getElementById('quizAvatarBadge').textContent = studentNum;
+      document.getElementById('quizQuestionTracker').textContent = `Soal ${qIndex + 1} dari ${appData.questions.length}`;
+
+      // Update Tampilan Soal
+      document.getElementById('quizQuestionIcon').textContent = question.icon || '📝';
+      document.getElementById('quizQuestionText').textContent = question.question;
+
+      // Render 4 Opsi Jawaban
+      const container = document.getElementById('quizOptionsContainer');
+      container.innerHTML = '';
+
+      const letters = ['A', 'B', 'C', 'D'];
+      question.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `btn-3d w-full p-4 md:p-5 rounded-2xl border-3 border-[#1A243B] bg-white hover:bg-slate-50 flex items-center space-x-4 text-left transition-all group`;
+        btn.innerHTML = `
+          <div class="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-slate-100 border-2 border-[#1A243B] font-display text-lg md:text-xl font-bold flex items-center justify-center text-[#1A243B] group-hover:bg-amber-200">
+            ${letters[idx]}
+          </div>
+          <div class="flex-1 text-base md:text-xl font-bold text-[#1A243B]">
+            ${optText}
+          </div>
+        `;
+        btn.onclick = () => submitAnswer(idx);
+        container.appendChild(btn);
+      });
+
+      // Mulai Timer Kuis
+      startQuizTimer();
+    }
+
+    function startQuizTimer() {
+      clearInterval(timerInterval);
+      if (!appData.timerEnabled) {
+        document.getElementById('quizTimerText').textContent = '∞';
+        return;
+      }
+
+      timerRemaining = appData.timerDuration;
+      isTimerPaused = false;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        if (!isTimerPaused) {
+          timerRemaining--;
+          updateTimerUI();
+          if (timerRemaining <= 0) {
+            clearInterval(timerInterval);
+            timeOutAnswer();
+          }
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const timerDisplay = document.getElementById('quizTimerText');
+      timerDisplay.textContent = timerRemaining;
+      
+      const pulseRing = document.getElementById('quizTimerPulse');
+      if (timerRemaining <= 5) {
+        timerDisplay.classList.add('text-red-600');
+        pulseRing.className = 'absolute inset-0 rounded-full border-4 border-red-500 animate-ping';
+      } else {
+        timerDisplay.classList.remove('text-red-600');
+        pulseRing.className = 'absolute inset-0 rounded-full border-2 border-transparent';
+      }
+    }
+
+    function submitAnswer(chosenIndex) {
+      clearInterval(timerInterval);
+      const student = appData.students.find(s => s.id === appData.selectedStudentId);
+      const qIndex = appData.currentQuestionIndex % appData.questions.length;
+      const question = appData.questions[qIndex];
+      const isCorrect = (chosenIndex === question.correctAnswer);
+
+      // Disable semua tombol opsi
+      const buttons = document.querySelectorAll('#quizOptionsContainer button');
+      buttons.forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === question.correctAnswer) {
+          b.classList.remove('bg-white');
+          b.classList.add('bg-emerald-100', 'border-emerald-700');
+        } else if (idx === chosenIndex && !isCorrect) {
+          b.classList.remove('bg-white');
+          b.classList.add('bg-red-100', 'border-red-600');
+        }
+      });
+
+      // Update Skor Siswa
+      student.played = true;
+      if (isCorrect) {
+        student.score += 10;
+        student.correct += 1;
+        audioApp.playCorrect();
+        triggerConfetti(2500);
+      } else {
+        student.wrong += 1;
+        audioApp.playWrong();
+      }
+      saveData();
+
+      // Berikan jeda sejenak lalu tampilkan Modal Feedback Hasil (Screenshot 381)
+      setTimeout(() => {
+        showFeedbackModal(isCorrect, question, student);
+      }, 700);
+    }
+
+    function timeOutAnswer() {
+      audioApp.playWrong();
+      const student = appData.students.find(s => s.id === appData.selectedStudentId);
+      const qIndex = appData.currentQuestionIndex % appData.questions.length;
+      const question = appData.questions[qIndex];
+
+      student.played = true;
+      student.wrong += 1;
+      saveData();
+
+      showFeedbackModal(false, question, student, true);
+    }
+
+    function showFeedbackModal(isCorrect, question, student, isTimeout = false) {
+      const starsDiv = document.getElementById('feedbackStars');
+      const title = document.getElementById('feedbackTitle');
+      const subtitle = document.getElementById('feedbackCorrectSubtitle');
+      const stepsContainer = document.getElementById('feedbackStepsContainer');
+
+      if (isCorrect) {
+        starsDiv.innerHTML = '<span>★</span><span>★</span><span>★</span>';
+        starsDiv.className = 'flex justify-center space-x-2 text-4xl md:text-5xl text-amber-400 mb-2';
+        title.textContent = `Hebat, ${student.name}! Benar sekali!`;
+        subtitle.textContent = `Jawaban Benar: ${question.options[question.correctAnswer]}`;
+        subtitle.className = 'text-base md:text-lg font-extrabold text-emerald-700 mb-5';
+      } else {
+        starsDiv.innerHTML = '<span class="text-slate-300">★</span><span class="text-amber-400">★</span><span class="text-slate-300">★</span>';
+        starsDiv.className = 'flex justify-center space-x-2 text-4xl md:text-5xl mb-2';
+        title.textContent = isTimeout ? `Waktu Habis untuk ${student.name}!` : `Belum tepat, ${student.name}. Tetap semangat!`;
+        subtitle.textContent = `Kunci Jawaban: ${question.options[question.correctAnswer]}`;
+        subtitle.className = 'text-base md:text-lg font-extrabold text-orange-700 mb-5';
+      }
+
+      // Render Langkah Pembahasan (Screenshot 381)
+      stepsContainer.innerHTML = '';
+      if (question.steps && question.steps.length > 0) {
+        question.steps.forEach((stepText, idx) => {
+          const stepRow = document.createElement('div');
+          stepRow.className = 'flex items-center space-x-3 bg-white border-2 border-[#1A243B] rounded-2xl p-3.5 shadow-sm';
+          stepRow.innerHTML = `
+            <div class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm flex-shrink-0">
+              ${idx + 1}
+            </div>
+            <p class="text-sm md:text-base font-bold text-slate-800">${stepText}</p>
+          `;
+          stepsContainer.appendChild(stepRow);
+        });
+      } else {
+        stepsContainer.innerHTML = `
+          <div class="bg-white border-2 border-[#1A243B] rounded-2xl p-4 text-sm font-bold text-slate-700">
+            ${question.explanation || 'Pembahasan telah diverifikasi sesuai kurikulum rasio satuan.'}
+          </div>
+        `;
+      }
+
+      openModal('modalResultFeedback');
+    }
+
+    function returnToWheelScreen() {
+      closeModal('modalResultFeedback');
+      
+      // Majukan nomor soal kuis
+      appData.currentQuestionIndex++;
+      saveData();
+
+      // Periksa apakah semua siswa sudah bermain
+      const activeUnplayed = appData.students.filter(s => !s.played);
+      if (appData.eliminationMode && activeUnplayed.length === 0) {
+        showGameOverModal();
+        return;
+      }
+
+      // Kembali ke layar roda putar
+      document.getElementById('screenQuiz').classList.add('hidden');
+      document.getElementById('screenGame').classList.remove('hidden');
+
+      updateGameUIStats();
+      drawWheel();
+    }
+
+    function updateGameUIStats() {
+      const playedCount = appData.students.filter(s => s.played).length;
+      const totalStudents = appData.students.length;
+      document.getElementById('statPlayedCount').textContent = `${playedCount} / ${totalStudents}`;
+      
+      const qNum = (appData.currentQuestionIndex % appData.questions.length) + 1;
+      document.getElementById('statQuestionNumber').textContent = `Soal ke-${qNum} dari ${appData.questions.length}`;
+
+      if (appData.selectedStudentId) {
+        const last = appData.students.find(s => s.id === appData.selectedStudentId);
+        if (last) {
+          document.getElementById('lblLastStudent').textContent = `${last.name} (${last.score} Poin)`;
+        }
+      }
+
+      const activeWheel = getActiveStudentsForWheel();
+      document.getElementById('badgeAvailableCount').textContent = `${activeWheel.length} siswa di roda`;
+      document.getElementById('badgeRemainingMode').textContent = appData.eliminationMode ? 'Mode: Eliminasi Siswa' : 'Mode: Tanpa Eliminasi';
+
+      document.getElementById('labelTopSub').textContent = appData.subject.toUpperCase();
+      document.getElementById('labelTopClass').textContent = appData.className.toUpperCase();
+      document.getElementById('badgeWelcomeTopic').textContent = `${appData.subject} • ${appData.className}`;
+    }
+
+    /* =========================================================================
+       MODAL DAN KONTROL PAPAN SKOR (LEADERBOARD)
+       ========================================================================= */
+    function renderLeaderboard() {
+      const listContainer = document.getElementById('leaderboardList');
+      listContainer.innerHTML = '';
+
+      // Hitung ringkasan
+      const total = appData.students.length;
+      const playedList = appData.students.filter(s => s.played);
+      const avgScore = playedList.length > 0 ? (playedList.reduce((acc, c) => acc + c.score, 0) / playedList.length).toFixed(1) : 0;
+
+      document.getElementById('lbTotalStudentsInfo').textContent = `Total Siswa: ${total}`;
+      document.getElementById('lbAverageScoreInfo').textContent = `Rata-rata Skor: ${avgScore} Poin`;
+
+      // Buat salinan dan urutkan:
+      // Siswa yang sudah bermain diurutkan dari skor tertinggi
+      // Siswa yang belum bermain berada di bawahnya
+      const sorted = [...appData.students].sort((a, b) => {
+        if (a.played && !b.played) return -1;
+        if (!a.played && b.played) return 1;
+        return b.score - a.score;
+      });
+
+      sorted.forEach((st, idx) => {
+        const item = document.createElement('div');
+        item.className = 'flex justify-between items-center py-2 px-3 rounded-xl hover:bg-amber-100/60 transition-colors border-b border-amber-100';
+        
+        let scoreDisplay = '';
+        if (st.played) {
+          scoreDisplay = `<span class="font-extrabold text-amber-600 flex items-center space-x-1"><span>★</span><span>${st.score / 10 || 0}</span></span>`;
+        } else {
+          scoreDisplay = `<span class="text-xs text-slate-400 font-semibold italic">belum main</span>`;
+        }
+
+        // Medali peringkat
+        let rankBadge = `${idx + 1}.`;
+        if (idx === 0 && st.played) rankBadge = '🥇 1.';
+        else if (idx === 1 && st.played) rankBadge = '🥈 2.';
+        else if (idx === 2 && st.played) rankBadge = '🥉 3.';
+
+        item.innerHTML = `
+          <div class="flex items-center space-x-2">
+            <span class="font-bold text-slate-500 w-8 text-left">${rankBadge}</span>
+            <span class="font-bold text-[#1A243B]">${st.name}</span>
+          </div>
+          <div>${scoreDisplay}</div>
+        `;
+        listContainer.appendChild(item);
+      });
+
+      openModal('modalLeaderboard');
+    }
+
+    function exportToCSV() {
+      let csvContent = "data:text/csv;charset=utf-8,No,Nama Siswa,Sudah Main,Skor,Benar,Salah\n";
+      appData.students.forEach((s, idx) => {
+        csvContent += `${idx + 1},"${s.name}",${s.played ? 'Ya' : 'Belum'},${s.score},${s.correct},${s.wrong}\n`;
+      });
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Hasil_Kuis_${appData.subject.replace(/\s+/g, '_')}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("Data hasil berhasil diunduh dalam format CSV!");
+    }
+
+    /* =========================================================================
+       MODAL PENGATURAN (TABS & EDITOR SOAL)
+       ========================================================================= */
+    function openSettingsModal() {
+      // Sinkronisasi data ke Form UI
+      document.getElementById('txtStudentCountDisplay').textContent = appData.students.length;
+      document.getElementById('chkEliminationMode').checked = appData.eliminationMode;
+      document.getElementById('chkTimerActive').checked = appData.timerEnabled;
+      document.getElementById('cfgSubject').value = appData.subject;
+      document.getElementById('cfgClass').value = appData.className;
+
+      // Update tombol durasi timer
+      document.querySelectorAll('.btnTimerChoice').forEach(b => {
+        const sec = parseInt(b.getAttribute('data-seconds'));
+        if (sec === appData.timerDuration) {
+          b.className = 'btnTimerChoice py-2.5 rounded-xl border-2 border-[#1A243B] font-display font-bold text-sm bg-blue-600 text-white shadow';
+        } else {
+          b.className = 'btnTimerChoice py-2.5 rounded-xl border-2 border-[#1A243B] font-display font-bold text-sm bg-white hover:bg-slate-50';
+        }
+      });
+
+      // Sinkronisasi Textarea Nama
+      const namesString = appData.students.map(s => s.name).join('\n');
+      document.getElementById('txtCustomNames').value = namesString;
+      document.getElementById('lblCustomNamesCount').textContent = `${appData.students.length} nama terdeteksi`;
+
+      // Render Editor Bank Soal
+      renderQuestionsEditor();
+
+      openModal('modalSettings');
+    }
+
+    function renderQuestionsEditor() {
+      const container = document.getElementById('questionsEditorList');
+      container.innerHTML = '';
+
+      appData.questions.forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white border-2 border-slate-300 rounded-xl p-4 shadow-sm space-y-2 text-xs';
+        card.innerHTML = `
+          <div class="flex justify-between items-center font-bold text-[#1A243B]">
+            <span>Soal #${idx + 1}</span>
+            <span class="text-slate-400">Kunci: ${['A', 'B', 'C', 'D'][q.correctAnswer]}</span>
+          </div>
+          <p class="font-bold text-slate-800 text-sm">${q.question}</p>
+          <div class="grid grid-cols-2 gap-2 text-slate-600 font-semibold pt-1">
+            <div>A: ${q.options[0]}</div>
+            <div>B: ${q.options[1]}</div>
+            <div>C: ${q.options[2]}</div>
+            <div>D: ${q.options[3]}</div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function saveSettingsFromUI() {
+      appData.subject = document.getElementById('cfgSubject').value.trim() || 'Kuis Matematika';
+      appData.className = document.getElementById('cfgClass').value.trim() || 'Kelas 6';
+      appData.eliminationMode = document.getElementById('chkEliminationMode').checked;
+      appData.timerEnabled = document.getElementById('chkTimerActive').checked;
+
+      // Siswa dari Absen vs Custom Textarea
+      const isCustomTab = !document.getElementById('panelCustomNameControls').classList.contains('hidden');
+      if (isCustomTab) {
+        const rawLines = document.getElementById('txtCustomNames').value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        if (rawLines.length > 0) {
+          appData.students = rawLines.map((name, i) => ({
+            id: i + 1,
+            name: name,
+            played: false,
+            score: 0,
+            correct: 0,
+            wrong: 0,
+            skipped: false
+          }));
+        }
+      }
+
+      saveData();
+      closeModal('modalSettings');
+
+      // Tampilkan Game Screen
+      document.getElementById('screenWelcome').classList.add('hidden');
+      document.getElementById('screenGame').classList.remove('hidden');
+      appData.gameStarted = true;
+
+      updateGameUIStats();
+      drawWheel();
+      showToast("Pengaturan permainan berhasil diperbarui!");
+    }
+
+    /* =========================================================================
+       SELESAI PERMAINAN & RESET
+       ========================================================================= */
+    function showGameOverModal() {
+      const played = appData.students.filter(s => s.played);
+      const totalCorrect = played.reduce((a, b) => a + b.correct, 0);
+      const avg = played.length > 0 ? Math.round((totalCorrect / played.length) * 100) : 0;
+
+      document.getElementById('finalPlayedCount').textContent = played.length;
+      document.getElementById('finalCorrectCount').textContent = totalCorrect;
+      document.getElementById('finalAvgScore').textContent = `${avg}%`;
+
+      audioApp.playWin();
+      triggerConfetti(4000);
+      openModal('modalGameOver');
+    }
+
+    function resetGameProgressOnly() {
+      appData.students.forEach(s => {
+        s.played = false;
+        s.score = 0;
+        s.correct = 0;
+        s.wrong = 0;
+        s.skipped = false;
+      });
+      appData.currentQuestionIndex = 0;
+      appData.selectedStudentId = null;
+      saveData();
+      updateGameUIStats();
+      drawWheel();
+      showToast("Permainan telah direset. Semua siswa siap bermain kembali!");
+    }
+
+    /* =========================================================================
+       HELPER UTILITIES MODAL & TOAST
+       ========================================================================= */
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 3000);
+    }
+
+    /* =========================================================================
+       EVENT LISTENERS & KONTROL DOM LENGKAP
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      const hadExistingData = loadOrCreateData();
+
+      // Periksa apakah ada resume permainan aktif (Screenshot 374)
+      const playedCount = appData.students.filter(s => s.played).length;
+      if (hadExistingData && playedCount > 0) {
+        document.getElementById('resumeDescriptionText').textContent = 
+          `Ada permainan yang belum selesai: ${playedCount} dari ${appData.students.length} siswa sudah bermain.`;
+        openModal('modalResume');
+      }
+
+      // Resume Modal Buttons
+      document.getElementById('btnResumeContinue').addEventListener('click', () => {
+        closeModal('modalResume');
+        document.getElementById('screenWelcome').classList.add('hidden');
+        document.getElementById('screenGame').classList.remove('hidden');
+        appData.gameStarted = true;
+        updateGameUIStats();
+        drawWheel();
+      });
+
+      document.getElementById('btnResumeNew').addEventListener('click', () => {
+        closeModal('modalResume');
+        resetGameProgressOnly();
+        document.getElementById('screenWelcome').classList.add('hidden');
+        document.getElementById('screenGame').classList.remove('hidden');
+        appData.gameStarted = true;
+        updateGameUIStats();
+        drawWheel();
+      });
+
+      // Layar Awal
+      document.getElementById('btnStartGame').addEventListener('click', () => {
+        document.getElementById('screenWelcome').classList.add('hidden');
+        document.getElementById('screenGame').classList.remove('hidden');
+        appData.gameStarted = true;
+        updateGameUIStats();
+        drawWheel();
+      });
+
+      document.getElementById('btnWelcomeSettings').addEventListener('click', openSettingsModal);
+      document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+
+      // Tombol Roda Putar
+      document.getElementById('btnSpinWheel').addEventListener('click', spinWheel);
+      wheelCanvas.addEventListener('click', () => {
+        if (!isSpinning && document.getElementById('screenGame').classList.contains('hidden') === false) {
+          spinWheel();
+        }
+      });
+
+      // Modal Pemenang -> Ambil Soal (Screenshot 380)
+      document.getElementById('btnTakeQuestion').addEventListener('click', startStudentQuiz);
+
+      // Modal Feedback -> Siswa Berikutnya (Screenshot 381)
+      document.getElementById('btnNextStudentFromFeedback').addEventListener('click', returnToWheelScreen);
+
+      // Sound Toggle
+      document.getElementById('btnSoundToggle').addEventListener('click', () => {
+        const on = audioApp.toggle();
+        document.getElementById('soundIcon').textContent = on ? '🔊' : '🔇';
+        document.getElementById('soundLabel').textContent = on ? 'Suara: ON' : 'Suara: OFF';
+        showToast(on ? 'Efek suara aktif' : 'Efek suara dinonaktifkan');
+      });
+
+      // Quick Skip Question di samping Info
+      document.getElementById('btnQuickSkip').addEventListener('click', () => {
+        appData.currentQuestionIndex++;
+        saveData();
+        updateGameUIStats();
+        showToast("Soal berhasil diganti ke nomor berikutnya.");
+      });
+
+      /* KONTROL BAR BAGIAN BAWAH */
+      // 1. Lewati Soal
+      document.getElementById('btnControlSkip').addEventListener('click', () => {
+        if (appData.selectedStudentId) {
+          const st = appData.students.find(s => s.id === appData.selectedStudentId);
+          if (st) st.skipped = true;
+        }
+        appData.currentQuestionIndex++;
+        saveData();
+        updateGameUIStats();
+        showToast("Soal saat ini telah dilewati.");
+      });
+
+      // 2. Petunjuk
+      document.getElementById('btnControlGuide').addEventListener('click', () => openModal('modalGuide'));
+      document.getElementById('btnCloseGuide').addEventListener('click', () => closeModal('modalGuide'));
+
+      // 3. Jeda Timer
+      document.getElementById('btnControlTimer').addEventListener('click', () => {
+        isTimerPaused = !isTimerPaused;
+        const icon = document.getElementById('btnControlTimerIcon');
+        const txt = document.getElementById('btnControlTimerText');
+        if (isTimerPaused) {
+          icon.textContent = '▶';
+          txt.textContent = 'Lanjutkan timer';
+          showToast('Timer dijeda sementara');
+        } else {
+          icon.textContent = '⏸';
+          txt.textContent = 'Jeda timer';
+          showToast('Timer dilanjutkan');
+        }
+      });
+
+      // 4. Papan Skor
+      document.getElementById('btnControlLeaderboard').addEventListener('click', renderLeaderboard);
+      document.getElementById('btnCloseLeaderboard').addEventListener('click', () => closeModal('modalLeaderboard'));
+      document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
+
+      // 5. Selesai
+      document.getElementById('btnControlFinish').addEventListener('click', showGameOverModal);
+      document.getElementById('btnFinalShowScore').addEventListener('click', () => {
+        closeModal('modalGameOver');
+        renderLeaderboard();
+      });
+      document.getElementById('btnFinalPlayAgain').addEventListener('click', () => {
+        closeModal('modalGameOver');
+        resetGameProgressOnly();
+        document.getElementById('screenQuiz').classList.add('hidden');
+        document.getElementById('screenGame').classList.remove('hidden');
+      });
+
+      // 6. Layar Penuh
+      document.getElementById('btnControlFullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+          document.getElementById('fsText').textContent = 'Tutup penuh';
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+          document.getElementById('fsText').textContent = 'Layar penuh';
+        }
+      });
+
+      /* MODAL SETTINGS CONTROLS (TABS, NUMBER INC/DEC, PRESETS) */
+      document.getElementById('tabBtnGeneral').addEventListener('click', () => {
+        document.getElementById('tabBtnGeneral').className = 'px-4 py-2 rounded-xl bg-[#1A243B] text-white';
+        document.getElementById('tabBtnQuestions').className = 'px-4 py-2 rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300';
+        document.getElementById('tabContentGeneral').classList.remove('hidden');
+        document.getElementById('tabContentQuestions').classList.add('hidden');
+      });
+
+      document.getElementById('tabBtnQuestions').addEventListener('click', () => {
+        document.getElementById('tabBtnQuestions').className = 'px-4 py-2 rounded-xl bg-[#1A243B] text-white';
+        document.getElementById('tabBtnGeneral').className = 'px-4 py-2 rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300';
+        document.getElementById('tabContentQuestions').classList.remove('hidden');
+        document.getElementById('tabContentGeneral').classList.add('hidden');
+      });
+
+      // Mode Absen vs Mode Daftar Nama Tab di Settings (Screenshot 376)
+      document.getElementById('btnTabAbsen').addEventListener('click', () => {
+        document.getElementById('btnTabAbsen').className = 'flex-1 py-2 rounded-lg bg-[#1A243B] text-white transition-all';
+        document.getElementById('btnTabCustomName').className = 'flex-1 py-2 rounded-lg text-slate-700 hover:text-black transition-all';
+        document.getElementById('panelAbsenControls').classList.remove('hidden');
+        document.getElementById('panelCustomNameControls').classList.add('hidden');
+      });
+
+      document.getElementById('btnTabCustomName').addEventListener('click', () => {
+        document.getElementById('btnTabCustomName').className = 'flex-1 py-2 rounded-lg bg-[#1A243B] text-white transition-all';
+        document.getElementById('btnTabAbsen').className = 'flex-1 py-2 rounded-lg text-slate-700 hover:text-black transition-all';
+        document.getElementById('panelCustomNameControls').classList.remove('hidden');
+        document.getElementById('panelAbsenControls').classList.add('hidden');
+      });
+
+      // +/- Siswa
+      document.getElementById('btnIncCount').addEventListener('click', () => {
+        let current = parseInt(document.getElementById('txtStudentCountDisplay').textContent);
+        if (current < 45) {
+          current++;
+          document.getElementById('txtStudentCountDisplay').textContent = current;
+          initDefaultStudents(current);
+        }
+      });
+      document.getElementById('btnDecCount').addEventListener('click', () => {
+        let current = parseInt(document.getElementById('txtStudentCountDisplay').textContent);
+        if (current > 2) {
+          current--;
+          document.getElementById('txtStudentCountDisplay').textContent = current;
+          initDefaultStudents(current);
+        }
+      });
+
+      // Pilihan Preset Waktu Timer (30, 60, 90 detik)
+      document.querySelectorAll('.btnTimerChoice').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const sec = parseInt(btn.getAttribute('data-seconds'));
+          appData.timerDuration = sec;
+          document.querySelectorAll('.btnTimerChoice').forEach(b => {
+            b.className = 'btnTimerChoice py-2.5 rounded-xl border-2 border-[#1A243B] font-display font-bold text-sm bg-white hover:bg-slate-50';
+          });
+          btn.className = 'btnTimerChoice py-2.5 rounded-xl border-2 border-[#1A243B] font-display font-bold text-sm bg-blue-600 text-white shadow';
+        });
+      });
+
+      // Toggle Timer Aktif
+      document.getElementById('chkTimerActive').addEventListener('change', (e) => {
+        document.getElementById('lblTimerStatus').textContent = e.target.checked ? 'Timer AKTIF' : 'Timer NONAKTIF';
+      });
+
+      // Acak Siswa
+      document.getElementById('btnShuffleNames').addEventListener('click', () => {
+        const area = document.getElementById('txtCustomNames');
+        const lines = area.value.split('\n').filter(l => l.trim().length > 0);
+        for (let i = lines.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [lines[i], lines[j]] = [lines[j], lines[i]];
+        }
+        area.value = lines.join('\n');
+        showToast("Urutan nama siswa berhasil diacak!");
+      });
+
+      // Reset Bank Soal Default
+      document.getElementById('btnResetDefaultQuestions').addEventListener('click', () => {
+        appData.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+        renderQuestionsEditor();
+        saveData();
+        showToast("30 Bank Soal Standar berhasil dipulihkan.");
+      });
+
+      // Reset Semua Data
+      document.getElementById('btnResetAllData').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        loadOrCreateData();
+        openSettingsModal();
+        showToast("Semua data telah dikembalikan ke kondisi awal.");
+      });
+
+      document.getElementById('btnSaveSettings').addEventListener('click', saveSettingsFromUI);
+      document.getElementById('btnCancelSettings').addEventListener('click', () => closeModal('modalSettings'));
+      document.getElementById('btnCloseSettingsX').addEventListener('click', () => closeModal('modalSettings'));
+
+      // Inisialisasi awal gambar roda
+      drawWheel();
+      updateGameUIStats();
+    });
+  </script>
+</body>
+</html>
